@@ -1,0 +1,79 @@
+{
+  "info": {
+    "name": "IT Training Center Backend API",
+    "description": "Bộ sưu tập Postman kiểm thử các API Trung tâm Đào tạo Tin học",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Kiểm tra trạng thái Server",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "2. Lấy thông tin trung tâm",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/center"
+      }
+    },
+    {
+      "name": "3a. Lấy toàn bộ danh sách khóa học",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/courses"
+      }
+    },
+    {
+      "name": "3b. Lọc khóa học đang mở",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/courses?status=true"
+      }
+    },
+    {
+      "name": "4a. Xem chi tiết khóa học (tồn tại)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/courses/1"
+      }
+    },
+    {
+      "name": "4b. Xem chi tiết khóa học (không tồn tại)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/courses/999"
+      }
+    },
+    {
+      "name": "5a. Tìm kiếm khóa học theo tên (React)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/courses/search?name=React"
+      }
+    },
+    {
+      "name": "5b. Tìm kiếm khóa học không tồn tại",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/courses/search?name=Blockchain"
+      }
+    }
+  ]
+}
