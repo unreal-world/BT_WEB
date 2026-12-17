@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  checkHealth,
-  getApiBaseUrl,
   getCenterInfo,
   getCourseById,
   getCourses,
@@ -16,7 +14,6 @@ function formatCurrency(amount) {
 }
 
 export default function App() {
-  const [health, setHealth] = useState({ loading: true, ok: false, data: null });
   const [center, setCenter] = useState(null);
   const [courses, setCourses] = useState([]);
   const [filter, setFilter] = useState("all");
@@ -24,7 +21,6 @@ export default function App() {
   const [activeSearch, setActiveSearch] = useState("");
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [courseMessage, setCourseMessage] = useState("");
-  const [lastEndpoint, setLastEndpoint] = useState("");
 
   const [lookupId, setLookupId] = useState("");
   const [detailModal, setDetailModal] = useState({
@@ -32,26 +28,16 @@ export default function App() {
     loading: false,
     course: null,
     error: "",
-    endpoint: "",
   });
 
-  const loadHealthAndCenter = async () => {
-    setHealth((prev) => ({ ...prev, loading: true }));
+  const loadCenter = async () => {
     try {
-      const [healthRes, centerRes] = await Promise.all([
-        checkHealth(),
-        getCenterInfo(),
-      ]);
-      setHealth({ loading: false, ok: healthRes.ok, data: healthRes.payload });
+      const centerRes = await getCenterInfo();
       if (centerRes.ok && centerRes.payload?.data) {
         setCenter(centerRes.payload.data);
       }
     } catch {
-      setHealth({
-        loading: false,
-        ok: false,
-        data: { message: "Không thể kết nối đến Backend Server" },
-      });
+      // Giữ tiêu đề mặc định nếu chưa kết nối được tới server
     }
   };
 
@@ -61,17 +47,18 @@ export default function App() {
     setActiveSearch("");
     try {
       const res = await getCourses(nextFilter);
-      setLastEndpoint(res.url);
       if (res.ok) {
         setCourses(res.payload.data || []);
       } else {
         setCourses([]);
-        setCourseMessage(res.payload.message || "Không thể tải danh sách khóa học.");
+        setCourseMessage(
+          res.payload.message || "Không thể tải danh sách khóa học."
+        );
       }
     } catch {
       setCourses([]);
       setCourseMessage(
-        `Không thể kết nối đến API (${getApiBaseUrl()}). Hãy chắc chắn server backend đang chạy.`
+        "Không thể kết nối đến máy chủ. Vui lòng thử lại sau."
       );
     } finally {
       setLoadingCourses(false);
@@ -79,7 +66,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    loadHealthAndCenter();
+    loadCenter();
     loadCourses("all");
   }, []);
 
@@ -102,13 +89,13 @@ export default function App() {
     setActiveSearch(trimmed);
     try {
       const res = await searchCourses(trimmed);
-      setLastEndpoint(res.url);
       if (res.ok) {
         setCourses(res.payload.data || []);
       } else {
         setCourses([]);
         setCourseMessage(
-          res.payload.message || `Không tìm thấy khóa học phù hợp với "${trimmed}".`
+          res.payload.message ||
+            `Không tìm thấy khóa học phù hợp với "${trimmed}".`
         );
       }
     } catch {
@@ -125,7 +112,6 @@ export default function App() {
       loading: true,
       course: null,
       error: "",
-      endpoint: "",
     });
     try {
       const res = await getCourseById(id);
@@ -135,7 +121,6 @@ export default function App() {
           loading: false,
           course: res.payload.data,
           error: "",
-          endpoint: res.url,
         });
       } else {
         setDetailModal({
@@ -143,7 +128,6 @@ export default function App() {
           loading: false,
           course: null,
           error: res.payload?.message || "Không tìm thấy khóa học.",
-          endpoint: res.url,
         });
       }
     } catch {
@@ -152,7 +136,6 @@ export default function App() {
         loading: false,
         course: null,
         error: "Không thể kết nối đến máy chủ để xem chi tiết khóa học.",
-        endpoint: "",
       });
     }
   };
@@ -179,33 +162,6 @@ export default function App() {
             ) : (
               <p className="muted-light">Đang tải thông tin trung tâm...</p>
             )}
-          </div>
-
-          <div className="health-card">
-            <div className="health-header">
-              <span
-                className={`status-dot ${
-                  health.loading ? "pending" : health.ok ? "online" : "offline"
-                }`}
-              />
-              <strong>
-                {health.loading
-                  ? "Đang kiểm tra Server..."
-                  : health.ok
-                    ? "Server đang hoạt động"
-                    : "Server không phản hồi"}
-              </strong>
-            </div>
-            <p className="health-detail">
-              {health.data?.message || `API: ${getApiBaseUrl()}`}
-            </p>
-            <button
-              type="button"
-              className="btn btn-outline-light"
-              onClick={loadHealthAndCenter}
-            >
-              Kiểm tra lại (/health)
-            </button>
           </div>
         </div>
       </header>
@@ -263,22 +219,16 @@ export default function App() {
               className={`tab ${filter === "open" && !activeSearch ? "active" : ""}`}
               onClick={() => handleFilterChange("open")}
             >
-              Đang mở lớp (?status=true)
+              Đang mở lớp
             </button>
             <button
               type="button"
               className={`tab ${filter === "closed" && !activeSearch ? "active" : ""}`}
               onClick={() => handleFilterChange("closed")}
             >
-              Đã đóng (?status=false)
+              Đã đóng
             </button>
           </div>
-
-          {lastEndpoint && (
-            <code className="endpoint-pill" title="API endpoint đang gọi">
-              GET {lastEndpoint.replace(getApiBaseUrl(), "")}
-            </code>
-          )}
         </section>
 
         {loadingCourses ? (
@@ -356,12 +306,6 @@ export default function App() {
               </button>
             </div>
 
-            {detailModal.endpoint && (
-              <code className="endpoint-pill modal-endpoint">
-                GET {detailModal.endpoint.replace(getApiBaseUrl(), "")}
-              </code>
-            )}
-
             {detailModal.loading ? (
               <p className="modal-body">Đang tải thông tin chi tiết...</p>
             ) : detailModal.error ? (
@@ -375,7 +319,9 @@ export default function App() {
                     </span>
                     <span
                       className={`badge ${
-                        detailModal.course.status ? "badge-open" : "badge-closed"
+                        detailModal.course.status
+                          ? "badge-open"
+                          : "badge-closed"
                       }`}
                     >
                       {detailModal.course.status ? "Đang mở lớp" : "Đã đóng"}
@@ -395,8 +341,10 @@ export default function App() {
                       </dd>
                     </div>
                     <div>
-                      <dt>Trạng thái (status)</dt>
-                      <dd>{String(detailModal.course.status)}</dd>
+                      <dt>Trạng thái</dt>
+                      <dd>
+                        {detailModal.course.status ? "Đang mở lớp" : "Đã đóng"}
+                      </dd>
                     </div>
                   </dl>
                 </div>
